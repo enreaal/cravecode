@@ -1,0 +1,108 @@
+---
+import { getCollection, render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import Bow from "../../components/Bow.astro";
+import ProductCard from "../../components/ProductCard.astro";
+
+export async function getStaticPaths() {
+  const products = await getCollection("products");
+  return products.map((product) => ({
+    params: { slug: product.id },
+    props: { product, products },
+  }));
+}
+
+const { product, products } = Astro.props;
+const { title, price, sold, stock, rating, image, kind, shopee, itemid } = product.data;
+const { Content } = await render(product);
+
+const priceIdr = new Intl.NumberFormat("id-ID").format(price);
+const kindLabel = { bouquet: "bouquet", addon: "add-on", custom: "custom order" }[kind];
+
+const related = products
+  .filter((p) => p.id !== product.id && p.data.kind === kind)
+  .sort((a, b) => b.data.sold - a.data.sold)
+  .slice(0, 3);
+---
+
+<Layout title={`${title} — cravecode shop`} description={`${title} — Rp${priceIdr}. ${kindLabel} dari toko CraveCode.`}>
+  <article class="mx-auto max-w-6xl px-5 pt-9 sm:px-8 sm:pt-12">
+    <a
+      href="/#catalogue"
+      class="code text-ink-soft underline decoration-dotted underline-offset-4 hover:text-ribbon"
+    >
+      <span class="c">// back to the shop</span>
+    </a>
+
+    <div class="mt-7 grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-start md:gap-12">
+      <figure class="md:sticky md:top-8">
+        <div class="panel overflow-hidden">
+          <header class="panel-bar">
+            <Bow class="h-3.5 w-5 shrink-0" />
+            <span>{itemid}</span>
+            <span class="ml-auto text-punct">{kindLabel}</span>
+          </header>
+          <div class="relative">
+            <div class="lace"></div>
+            <img src={image} alt={title} class="w-full object-cover" width="720" height="720" />
+          </div>
+        </div>
+        <figcaption class="stamp mt-3 text-center text-sm">
+          photo: shopee / cravecode
+        </figcaption>
+      </figure>
+
+      <div>
+        <h1 class="max-w-[24ch] text-balance text-title leading-tight">{title}</h1>
+        <p class="code mt-2 text-comment">// {kindLabel} from the cravecode store</p>
+
+        <div class="panel mt-9 overflow-hidden">
+          <header class="panel-bar">
+            <Bow class="h-3.5 w-5 shrink-0" />
+            <span>{product.id}.md</span>
+            <span class="ml-auto text-punct">frontmatter</span>
+          </header>
+
+          <pre class="code overflow-x-auto px-5 py-4"><span class="p">---</span>
+<span class="k">price</span><span class="p">:</span>   <span class="s">"Rp{priceIdr}"</span>
+<span class="k">stock</span><span class="p">:</span>   <span class="n">{stock}</span>
+<span class="k">sold</span><span class="p">:</span>    <span class="n">{sold}</span>
+<span class="k">rating</span><span class="p">:</span>  <span class="n">{rating.toFixed(2)}</span>
+<span class="k">kind</span><span class="p">:</span>    <span class="s">"{kind}"</span>
+<span class="p">---</span></pre>
+        </div>
+
+        <div class="mt-6 max-w-[56ch] space-y-4 font-display text-[1.05rem] leading-relaxed text-ink-soft">
+          <Content />
+        </div>
+
+        <a
+          href={shopee}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="code mt-8 inline-flex items-center gap-2 rounded-lg bg-ribbon px-4 py-2.5 text-white hover:bg-ink"
+        >
+          <Bow class="h-3.5 w-5" color="#fff" />
+          beli di shopee — Rp{priceIdr}
+        </a>
+      </div>
+    </div>
+
+    {
+      related.length > 0 && (
+        <section class="mt-20">
+          <h2 class="text-2xl">more from this shelf</h2>
+          <p class="code mt-2 max-w-[52ch] text-comment">// same kind, sorted by what sells</p>
+
+          <ul class="mt-6 grid gap-7 sm:grid-cols-3">
+            {related.map((p, i) => (
+              <li class="contents">
+                <ProductCard product={p} index={i} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</Layout>

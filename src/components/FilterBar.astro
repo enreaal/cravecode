@@ -1,0 +1,177 @@
+---
+import Bow from "./Bow.astro";
+
+/**
+ * Filters the shop in place, mirrors the state into the URL so a filtered
+ * view can be sent to someone, and writes the matching query out as code.
+ * With JavaScript off every product stays visible and the chips do nothing.
+ */
+interface Props {
+  kinds: { value: string; label: string }[];
+  sizes: { value: string; label: string }[];
+  prices: { value: string; label: string }[];
+  total: number;
+}
+
+const { kinds, sizes, prices, total } = Astro.props;
+
+const groups = [
+  { key: "kind", legend: "kind", values: kinds },
+  { key: "size", legend: "size", values: sizes },
+  { key: "price", legend: "price", values: prices },
+];
+---
+
+<form
+  id="filters"
+  class="panel overflow-hidden"
+  aria-label="Filter the shop"
+  onsubmit="return false"
+>
+  <header class="panel-bar">
+    <Bow class="h-3.5 w-5 shrink-0" />
+    <span>query.js</span>
+    <button
+      type="button"
+      data-clear
+      class="ml-auto text-ink-soft underline decoration-dotted underline-offset-4 hover:text-ribbon disabled:no-underline disabled:opacity-40"
+      disabled
+    >
+      reset
+    </button>
+  </header>
+
+  <div class="flex flex-col gap-4 px-4 py-5 sm:px-6">
+    {
+      groups.map((group) => (
+        <fieldset class="flex flex-wrap items-center gap-x-2 gap-y-2">
+          <legend class="sr-only">Filter by {group.legend}</legend>
+          <span class="code w-[4.5rem] shrink-0 text-key">{group.legend}</span>
+          {group.values.map((value) => (
+            <button type="button" class="chip" aria-pressed="false" data-filter={group.key} data-value={value.value}>
+              {value.label}
+            </button>
+          ))}
+        </fieldset>
+      ))
+    }
+
+    <hr class="rule mt-1" />
+
+    <p class="code overflow-x-auto whitespace-nowrap pb-1" aria-hidden="true">
+      <span class="k">products</span><span class="p">.</span><span class="k">filter</span><span class="p">(p =&gt; </span><span data-query><span class="n">true</span></span><span class="p">)</span>
+      <span class="caret"></span>
+    </p>
+
+    <p class="code text-comment" data-count aria-live="polite">
+      // {total} of {total} products shown
+    </p>
+  </div>
+</form>
+
+<script>
+  const form = document.getElementById("filters");
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-filter]"));
+  const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-product]"));
+  const countEl = document.querySelector<HTMLElement>("[data-count]");
+  const queryEl = document.querySelector<HTMLElement>("[data-query]");
+  const clearBtn = document.querySelector<HTMLButtonElement>("[data-clear]");
+  const emptyEl = document.querySelector<HTMLElement>("[data-empty]");
+
+  if (form && chips.length && cards.length) {
+    const groupOf = (key: string) =>
+      chips.filter((c) => c.dataset.filter === key && c.getAttribute("aria-pressed") === "true");
+
+    const matches = (card: HTMLElement, key: string, attr: string) => {
+      const active = groupOf(key);
+      if (!active.length) return true;
+      const value = card.dataset[attr] ?? "";
+      return active.some((chip) => chip.dataset.value === value);
+    };
+
+    /** Writes the live filter state as the JS expression it stands for. */
+    function renderQuery(): string {
+      const clauses: string[] = [];
+
+      for (const [key, field] of [
+        ["kind", "kind"],
+        ["size", "size"],
+        ["price", "priceBucket"],
+      ] as [string, string][]) {
+        const values = groupOf(key).map((c) => c.dataset.value ?? "");
+        if (!values.length) continue;
+
+        const parts = values.map(
+          (v) => `<span class="k">p.${field}</span> <span class="p">===</span> <span class="s">"${v}"</span>`,
+        );
+
+        clauses.push(
+          parts.length > 1
+            ? `<span class="p">(</span>${parts.join(' <span class="p">||</span> ')}<span class="p">)</span>`
+            : parts[0],
+        );
+      }
+
+      return clauses.length
+        ? clauses.join(' <span class="p">&amp;&amp;</span> ')
+        : '<span class="n">true</span>';
+    }
+
+    function apply(pushUrl = true) {
+      let shown = 0;
+
+      for (const card of cards) {
+        const visible =
+          matches(card, "kind", "kind") &&
+          matches(card, "size", "size") &&
+          matches(card, "price", "price");
+        card.hidden = !visible;
+        if (visible) shown++;
+      }
+
+      const active = chips.filter((c) => c.getAttribute("aria-pressed") === "true");
+
+      if (queryEl) queryEl.innerHTML = renderQuery();
+      if (countEl) countEl.textContent = `// ${shown} of ${cards.length} products shown`;
+      if (clearBtn) clearBtn.disabled = active.length === 0;
+      if (emptyEl) emptyEl.hidden = shown !== 0;
+
+      if (!pushUrl) return;
+
+      const params = new URLSearchParams();
+      for (const key of ["kind", "size", "price"]) {
+        const values = groupOf(key).map((c) => c.dataset.value ?? "");
+        if (values.length) params.set(key, values.join(","));
+      }
+      const query = params.toString();
+      history.replaceState(null, "", query ? `?${query}` : location.pathname);
+    }
+
+    for (const chip of chips) {
+      chip.addEventListener("click", () => {
+        chip.setAttribute(
+          "aria-pressed",
+          chip.getAttribute("aria-pressed") === "true" ? "false" : "true",
+        );
+        apply();
+      });
+    }
+
+    clearBtn?.addEventListener("click", () => {
+      for (const chip of chips) chip.setAttribute("aria-pressed", "false");
+      apply();
+    });
+
+    // Restore state from a shared link.
+    const params = new URLSearchParams(location.search);
+    for (const key of ["kind", "size", "price"]) {
+      const wanted = (params.get(key) ?? "").split(",").filter(Boolean);
+      for (const chip of chips) {
+        if (chip.dataset.filter === key && wanted.includes(chip.dataset.value ?? "")) {
+          chip.setAttribute("aria-pressed", "true");
+        }
+      }
+    }
+    apply(false);
+  }
+</script>

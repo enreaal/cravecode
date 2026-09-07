@@ -1,0 +1,261 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #fdf3f6;
+  --color-panel: #fffafc;
+  --color-ink: #46293a;
+  --color-ink-soft: #8b6478;
+  --color-ribbon: #d9748f;
+  --color-blush: #f7c9da;
+  --color-lilac: #cbb6e6;
+  --color-sage: #a3b598;
+  --color-butter: #f2d79a;
+
+  /* Syntax roles — one hue family each, so a card reads as code at a glance. */
+  --color-key: #a05a86;
+  --color-string: #c05579;
+  --color-number: #9b6fc4;
+  --color-comment: #96a58d;
+  --color-punct: #b895a8;
+
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-mono: "Space Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-hero: clamp(2.6rem, 7vw, 5.6rem);
+  --text-title: clamp(1.5rem, 3vw, 2.15rem);
+  --text-lede: clamp(1rem, 1.8vw, 1.2rem);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: 0.98rem;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Cursor-tracked wash. The pointer script eases --mx/--my/--mix; the
+     defaults below are what everyone sees before (or without) it. */
+  body {
+    --mx: 50%;
+    --my: 24%;
+    --mix: 0.5;
+    --wash-warm: color-mix(in oklab, #fbdde8, #f7d3e6 calc(var(--mix) * 100%));
+    --wash-cool: color-mix(in oklab, #e6e2f8, #f6dcec calc(var(--mix) * 100%));
+  }
+
+  /* Pink wash plus paper fibre, fixed so it sits behind the whole editor. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(38rem 30rem at var(--mx) var(--my), var(--wash-warm) 0%, transparent 64%),
+      radial-gradient(
+        30rem 26rem at calc(100% - var(--mx)) calc(100% - var(--my)),
+        var(--wash-cool) 0%,
+        transparent 62%
+      ),
+      radial-gradient(58rem 40rem at 6% -8%, #fbdde8 0%, transparent 62%),
+      radial-gradient(50rem 38rem at 96% 6%, #eee0f6 0%, transparent 58%),
+      radial-gradient(46rem 34rem at 50% 106%, #fce7ec 0%, transparent 62%);
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.28;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-variation-settings: "SOFT" 70, "WONK" 1;
+    letter-spacing: -0.015em;
+    line-height: 1.04;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--color-ribbon);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  /* An editor window with lace trim: scalloped top, ribbon-pink chrome. */
+  .panel {
+    position: relative;
+    background: var(--color-panel);
+    border: 1px solid #f0cfdd;
+    border-radius: 14px;
+    box-shadow:
+      0 1px 0 #fff inset,
+      0 18px 34px -26px rgba(70, 41, 58, 0.5);
+  }
+
+  .panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.85rem;
+    border-bottom: 1px dashed #f0cfdd;
+    background: linear-gradient(#fdeaf1, #fbe1eb);
+    border-radius: 13px 13px 0 0;
+    font-size: 0.8rem;
+    color: var(--color-ink-soft);
+  }
+
+  /* Lace: an opaque strip hanging under the window chrome, scalloped along its
+     bottom edge. Solid so nothing behind it shows through between the scallops. */
+  .lace {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 9px;
+    z-index: 1;
+    background: #fbe1eb;
+    pointer-events: none;
+    mask-image:
+      radial-gradient(circle at 5px 4px, #000 4.6px, transparent 4.8px),
+      linear-gradient(#000 0 4px, transparent 4px);
+    mask-size:
+      10px 100%,
+      100% 100%;
+    mask-repeat: repeat-x, no-repeat;
+  }
+
+  .code {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.85;
+    tab-size: 2;
+  }
+
+  .code .k {
+    color: var(--color-key);
+  }
+  .code .s {
+    color: var(--color-string);
+  }
+  .code .n {
+    color: var(--color-number);
+  }
+  .code .c {
+    color: var(--color-comment);
+    font-style: italic;
+  }
+  .code .p {
+    color: var(--color-punct);
+  }
+
+  /* Line numbers in the gutter, decorative but honest to the format. */
+  .gutter {
+    color: #e2bfd0;
+    user-select: none;
+  }
+
+  .chip {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1;
+    padding: 0.45rem 0.7rem 0.5rem;
+    border: 1px solid #eec6d7;
+    border-radius: 8px;
+    background: var(--color-panel);
+    color: var(--color-ink-soft);
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .chip:hover {
+    border-color: var(--color-ribbon);
+    color: var(--color-ink);
+  }
+
+  .chip[aria-pressed="true"] {
+    background: var(--color-ribbon);
+    border-color: var(--color-ribbon);
+    color: #fff;
+  }
+
+  .stamp {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--color-ink-soft);
+  }
+
+  .rule {
+    border: 0;
+    height: 1px;
+    background: repeating-linear-gradient(
+      to right,
+      #eec6d7 0 6px,
+      transparent 6px 12px
+    );
+  }
+}
+
+/* The one orchestrated moment: the hero specimen unfolds, the caret keeps blinking. */
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.hero-bloom {
+  animation: unfold 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  translate: 0 0.18em;
+  background: var(--color-ribbon);
+  animation: blink 1.15s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-bloom,
+  .caret {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+  }
+}

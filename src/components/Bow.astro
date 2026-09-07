@@ -1,0 +1,29 @@
+---
+interface Props {
+  class?: string;
+  color?: string;
+}
+
+const { class: className = "", color = "var(--color-ribbon)" } = Astro.props;
+---
+
+<svg viewBox="0 0 48 34" class={className} fill="none" aria-hidden="true">
+  <path
+    d="M23 14C18.5 6.5 12 3 7.5 5.5 3 8 3.5 15.5 8 18.5c3.6 2.4 9.4 1.8 15-4.5Z"
+    fill={color}
+    opacity="0.92"
+  />
+  <path
+    d="M25 14c4.5-7.5 11-11 15.5-8.5 4.5 2.5 4 10-.5 13-3.6 2.4-9.4 1.8-15-4.5Z"
+    fill={color}
+    opacity="0.92"
+  />
+  <path
+    d="M22 15.5c-2.5 5-5 9.5-9 13.5m13-13.5c2.5 5 5.5 9 9.5 13"
+    stroke={color}
+    stroke-width="3"
+    stroke-linecap="round"
+    opacity="0.75"
+  />
+  <ellipse cx="24" cy="14.5" rx="3.6" ry="3.2" fill={color} />
+</svg>
