@@ -72,8 +72,16 @@ import Layout from "../layouts/Layout.astro";
       const details = document.createElement("div");
       details.className = "flex min-w-0 flex-1 flex-col";
       const title = document.createElement("p");
-      title.className = "text-sm leading-snug [overflow-wrap:anywhere] sm:text-base";
-      title.textContent = product?.title ?? "Produk tidak tersedia";
+      title.className = "line-clamp-2 text-sm leading-snug [overflow-wrap:anywhere] sm:text-base";
+      if (product) {
+        const link = document.createElement("a");
+        link.href = `/shop/${encodeURIComponent(product.id)}/`;
+        link.className = "hover:text-ribbon hover:underline";
+        link.textContent = product.title;
+        title.append(link);
+      } else {
+        title.textContent = "Produk tidak tersedia";
+      }
       details.append(title);
 
       if (product) {
