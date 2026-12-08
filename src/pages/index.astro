@@ -1,7 +1,6 @@
 ---
 import { getCollection } from "astro:content";
 import Layout from "../layouts/Layout.astro";
-import Bow from "../components/Bow.astro";
 import FilterBar from "../components/FilterBar.astro";
 import ProductCard from "../components/ProductCard.astro";
 
@@ -27,71 +26,50 @@ const prices = [
   title="cravecode — flowers, compiled with love"
   description="Buket bunga CraveCode: flowers, compiled with love. Lima belas produk dari Shopee disimpan sebagai markdown — harga, stok, terjual, dan rating. Filter the way you would filter an array."
 >
-  <section class="mx-auto max-w-6xl px-5 pt-12 pb-14 sm:px-8 sm:pt-16">
-    <div class="grid items-center gap-12 md:grid-cols-[1.05fr_0.95fr] md:gap-10">
-      <div>
-        <h1 class="text-hero">
-          flowers, compiled<br />
-          <span class="italic">with love</span>
+  <section class="hero-ground" aria-labelledby="shop-heading">
+    <div class="page-width shop-hero">
+      <div class="hero-copy">
+        <h1 id="shop-heading">
+          Flowers, compiled <em>with love.</em>
         </h1>
 
-        <p class="code mt-7 max-w-[52ch] text-ink-soft">
-          <span class="c"
-            >// petals on one side, syntax on the other. fifteen bouquets from the
-            CraveCode store on Shopee, each one kept as a markdown file: price, stock,
-            sold, rating. filter the way you would filter an array.</span
-          >
-        </p>
-
-        <a
-          href="#catalogue"
-          class="code mt-8 inline-flex items-center gap-2 rounded-lg bg-ribbon px-4 py-2.5 text-white hover:bg-ink"
-        >
-          <Bow class="h-3.5 w-5" color="#fff" />
-          open the shop
+        <p class="hero-summary">Artificial flower bouquets, custom arrangements, and finishing touches.</p>
+        <a href="#catalogue" class="hero-action">
+          Browse bouquets <span aria-hidden="true">↓</span>
         </a>
       </div>
 
-      <figure class="hero-bloom justify-self-center md:justify-self-end">
-        <div class="panel w-[min(24rem,86vw)] overflow-hidden">
-          <header class="panel-bar">
-            <Bow class="h-3.5 w-5 shrink-0" />
-            <span class="truncate">{hero.id.slice(0, 22)}…md</span>
-            <span class="ml-auto text-punct">bestseller</span>
-          </header>
-
-          <div class="relative">
-            <div class="lace"></div>
-            <img src={hero.data.image} alt={hero.data.title} class="w-full object-cover" width="640" height="640" />
-          </div>
-
-          <pre class="code overflow-hidden px-5 py-4"><span class="p">---</span>
-<span class="k">title</span><span class="p">:</span> <span class="s">"{hero.data.title.slice(0, 34)}…"</span>
-<span class="k">price</span><span class="p">:</span> <span class="s">"Rp{heroPrice}"</span>
-<span class="k">sold</span><span class="p">:</span> <span class="n">{hero.data.sold}</span>
-<span class="p">---</span></pre>
-        </div>
-      </figure>
+      <div class="hero-bloom">
+        <a href={`/shop/${hero.id}`} class="hero-product">
+          <span class="hero-caption">
+            <span class="frame-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Bestseller · Rp{heroPrice}</span>
+            <span aria-hidden="true">↗</span>
+          </span>
+          <img src={hero.data.image} alt={hero.data.title} width="640" height="640" fetchpriority="high" />
+        </a>
+      </div>
     </div>
   </section>
 
-  <div id="catalogue" class="mx-auto max-w-6xl scroll-mt-6 px-5 sm:px-8">
+  <div id="catalogue" class="page-width scroll-mt-24 pt-7 sm:pt-12">
+    <h2 class="mb-5 text-title">Shop the collection</h2>
     <FilterBar kinds={kinds} sizes={sizes} prices={prices} total={products.length} />
   </div>
 
-  <section class="mx-auto max-w-6xl px-5 pt-10 sm:px-8">
-    <ul class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+  <section class="page-width pt-5 sm:pt-10">
+    <ul class="grid grid-cols-2 gap-2.5 sm:gap-7 lg:grid-cols-3 xl:grid-cols-4">
       {
-        products.map((product, index) => (
+        products.map((product) => (
           <li class="contents">
-            <ProductCard product={product} index={index} />
+            <ProductCard product={product} />
           </li>
         ))
       }
     </ul>
 
-    <p data-empty hidden class="code py-20 text-center text-lede text-ink-soft">
-      <span class="c">// no matches. loosen a filter to see more.</span>
+    <p data-empty hidden class="py-12 text-center text-ink-soft">
+      No products match these filters.
     </p>
   </section>
 </Layout>

@@ -1,7 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
-import Bow from "../../components/Bow.astro";
 import ProductCard from "../../components/ProductCard.astro";
 
 export async function getStaticPaths() {
@@ -13,10 +12,12 @@ export async function getStaticPaths() {
 }
 
 const { product, products } = Astro.props;
-const { title, price, sold, stock, rating, image, kind, shopee, itemid } = product.data;
+const { title, price, sold, stock, rating, image, kind, shopee, size } = product.data;
 const { Content } = await render(product);
 
-const priceIdr = new Intl.NumberFormat("id-ID").format(price);
+const number = new Intl.NumberFormat("id-ID");
+const priceIdr = number.format(price);
+const canAddToCart = kind !== "custom" && stock > 0 && price > 0;
 const kindLabel = { bouquet: "bouquet", addon: "add-on", custom: "custom order" }[kind];
 
 const related = products
@@ -26,78 +27,57 @@ const related = products
 ---
 
 <Layout title={`${title} — cravecode shop`} description={`${title} — Rp${priceIdr}. ${kindLabel} dari toko CraveCode.`}>
-  <article class="mx-auto max-w-6xl px-5 pt-9 sm:px-8 sm:pt-12">
-    <a
-      href="/#catalogue"
-      class="code text-ink-soft underline decoration-dotted underline-offset-4 hover:text-ribbon"
-    >
-      <span class="c">// back to the shop</span>
+  <article lang="id" class="page-width pt-6 sm:pt-10">
+    <a href="/#catalogue" class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-ribbon">
+      <span aria-hidden="true">←</span> Kembali ke koleksi
     </a>
 
-    <div class="mt-7 grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-start md:gap-12">
-      <figure class="md:sticky md:top-8">
-        <div class="panel overflow-hidden">
-          <header class="panel-bar">
-            <Bow class="h-3.5 w-5 shrink-0" />
-            <span>{itemid}</span>
-            <span class="ml-auto text-punct">{kindLabel}</span>
-          </header>
-          <div class="relative">
-            <div class="lace"></div>
-            <img src={image} alt={title} class="w-full object-cover" width="720" height="720" />
-          </div>
-        </div>
-        <figcaption class="stamp mt-3 text-center text-sm">
-          photo: shopee / cravecode
-        </figcaption>
-      </figure>
+    <div class="mt-4 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start lg:gap-12">
+      <div class="panel product-photo mx-auto w-full max-w-2xl md:sticky md:top-24">
+        <img src={image} alt={title} class="h-auto w-full" width="720" height="720" fetchpriority="high" />
+      </div>
 
       <div>
-        <h1 class="max-w-[24ch] text-balance text-title leading-tight">{title}</h1>
-        <p class="code mt-2 text-comment">// {kindLabel} from the cravecode store</p>
+        <section class="panel p-4 sm:p-8" aria-labelledby="product-title">
+          <p class="text-sm font-semibold capitalize text-ribbon">{kindLabel}{size ? ` · ${size}` : ""}</p>
+          <h1 id="product-title" class="mt-2 text-title leading-tight [overflow-wrap:anywhere]">{title}</h1>
+          <p class="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">Rp{priceIdr}</p>
 
-        <div class="panel mt-9 overflow-hidden">
-          <header class="panel-bar">
-            <Bow class="h-3.5 w-5 shrink-0" />
-            <span>{product.id}.md</span>
-            <span class="ml-auto text-punct">frontmatter</span>
-          </header>
+          <dl class="product-stats">
+            <div><dt>Stok</dt><dd>{stock > 0 ? number.format(stock) : "Habis"}</dd></div>
+            <div><dt>Terjual</dt><dd>{number.format(sold)}</dd></div>
+            {rating > 0 && <div><dt>Rating</dt><dd><span aria-hidden="true">★ </span>{rating.toFixed(2).replace(".", ",")}</dd></div>}
+          </dl>
 
-          <pre class="code overflow-x-auto px-5 py-4"><span class="p">---</span>
-<span class="k">price</span><span class="p">:</span>   <span class="s">"Rp{priceIdr}"</span>
-<span class="k">stock</span><span class="p">:</span>   <span class="n">{stock}</span>
-<span class="k">sold</span><span class="p">:</span>    <span class="n">{sold}</span>
-<span class="k">rating</span><span class="p">:</span>  <span class="n">{rating.toFixed(2)}</span>
-<span class="k">kind</span><span class="p">:</span>    <span class="s">"{kind}"</span>
-<span class="p">---</span></pre>
-        </div>
+          <div class="product-actions">
+            {canAddToCart && (
+              <button type="button" data-order-product={product.id} class="hero-action">
+                Tambah ke keranjang
+              </button>
+            )}
+            <a href={shopee} target="_blank" rel="noopener noreferrer"
+              class:list={[canAddToCart ? "nav-pill" : "hero-action"]}>
+              Beli di Shopee <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </section>
 
-        <div class="mt-6 max-w-[56ch] space-y-4 font-display text-[1.05rem] leading-relaxed text-ink-soft">
-          <Content />
-        </div>
-
-        <a
-          href={shopee}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="code mt-8 inline-flex items-center gap-2 rounded-lg bg-ribbon px-4 py-2.5 text-white hover:bg-ink"
-        >
-          <Bow class="h-3.5 w-5" color="#fff" />
-          beli di shopee — Rp{priceIdr}
-        </a>
+        <section class="mt-7 max-w-[65ch]">
+          <h2 class="mb-3 text-2xl">Deskripsi produk</h2>
+          <div class="space-y-4 text-ink-soft"><Content /></div>
+        </section>
       </div>
     </div>
 
     {
       related.length > 0 && (
         <section class="mt-20">
-          <h2 class="text-2xl">more from this shelf</h2>
-          <p class="code mt-2 max-w-[52ch] text-comment">// same kind, sorted by what sells</p>
+          <h2 class="text-2xl">Produk serupa</h2>
 
-          <ul class="mt-6 grid gap-7 sm:grid-cols-3">
-            {related.map((p, i) => (
+          <ul class="mt-4 grid grid-cols-2 gap-2.5 sm:mt-6 sm:gap-7 lg:grid-cols-3">
+            {related.map((p) => (
               <li class="contents">
-                <ProductCard product={p} index={i} />
+                <ProductCard product={p} />
               </li>
             ))}
           </ul>
@@ -106,3 +86,58 @@ const related = products
     }
   </article>
 </Layout>
+
+<script>
+  import { readCart, saveCart } from "../../lib/cart";
+
+  const button = document.querySelector<HTMLButtonElement>("[data-order-product]");
+  button?.addEventListener("click", () => {
+    const id = button.dataset.orderProduct;
+    if (!id) return;
+    const cart = readCart();
+    const existing = cart.find((item) => item.id === id);
+    if (existing) existing.quantity = Math.min(existing.quantity + 1, 99);
+    else cart.push({ id, quantity: 1 });
+    saveCart(cart);
+    location.assign("/order/");
+  });
+</script>
+
+<style>
+  .product-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.75rem;
+    margin-top: 1.25rem;
+    padding-block: 0.9rem;
+    border-block: 1px solid #81576b29;
+  }
+
+  .product-stats dt {
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+
+  .product-stats dd {
+    font-weight: 600;
+  }
+
+  .product-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1.25rem;
+  }
+
+  .product-actions :is(.hero-action, .nav-pill) {
+    justify-content: center;
+    min-height: 50px;
+    margin-top: 0;
+  }
+
+  @media (max-width: 479px) {
+    .product-actions > * {
+      width: 100%;
+    }
+  }
+</style>

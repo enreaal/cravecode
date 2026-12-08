@@ -1,13 +1,11 @@
 ---
-import Bow from "./Bow.astro";
 import type { CollectionEntry } from "astro:content";
 
 interface Props {
   product: CollectionEntry<"products">;
-  index: number;
 }
 
-const { product, index } = Astro.props;
+const { product } = Astro.props;
 const { title, price, sold, stock, rating, image, kind, size } = product.data;
 
 const priceIdr = new Intl.NumberFormat("id-ID").format(price);
@@ -18,19 +16,13 @@ const priceBucket = price < 50000 ? "under-50k" : price <= 150000 ? "50k-150k" :
 ---
 
 <article
-  class="panel group flex flex-col overflow-hidden"
+  class="panel product-card group flex flex-col overflow-hidden"
   data-product
   data-kind={kind}
   data-size={size ?? "n/a"}
   data-price={priceBucket}
 >
   <a href={`/shop/${product.id}`} class="flex flex-1 flex-col">
-    <header class="panel-bar">
-      <Bow class="h-3.5 w-5 shrink-0" />
-      <span class="truncate">{product.id.slice(0, 28)}….md</span>
-      <span class="ml-auto text-punct">{String(index + 1).padStart(2, "0")}</span>
-    </header>
-
     <div class="relative overflow-hidden">
       <img
         src={image}
@@ -41,39 +33,17 @@ const priceBucket = price < 50000 ? "under-50k" : price <= 150000 ? "50k-150k" :
         height="640"
       />
       <span
-        class="code absolute top-3 right-3 rounded-md bg-panel/90 px-2 py-1 text-[0.7rem] text-ink-soft"
+        class="code absolute top-1.5 right-1.5 rounded-md bg-panel/90 px-1.5 py-0.5 text-[0.625rem] sm:top-3 sm:right-3 sm:px-2 sm:py-1 sm:text-[0.7rem] text-ink-soft"
         >{kindLabel}{size ? ` · ${size}` : ""}</span
       >
     </div>
 
-    <div class="flex flex-1 flex-col px-4 py-4">
-      <h2 class="line-clamp-2 min-h-[2.1em] px-1 text-xl leading-snug group-hover:text-ribbon">
-        {title}
-      </h2>
-
-      <div class="code mt-2 grid grid-cols-[1.35rem_1fr] gap-x-2 px-1">
-        <span class="gutter">1</span>
-        <span
-          ><span class="k">price</span><span class="p">:</span> <span class="s">"Rp{priceIdr}"</span></span
-        >
-
-        <span class="gutter">2</span>
-        <span
-          ><span class="k">sold</span><span class="p">:</span> <span class="n">{sold}</span>
-          <span class="c">// {soldLabel}</span></span
-        >
-
-        <span class="gutter">3</span>
-        <span
-          ><span class="k">stock</span><span class="p">:</span> <span class="n">{stock}</span>{rating > 0 && (
-            <>
-              <span class="p">,</span> <span class="k">rating</span><span class="p">:</span> <span class="n">{rating.toFixed(1)}</span>
-            </>
-          )}</span
-        >
-      </div>
-
-      <span class="code mt-auto pt-3 c">// open {product.id.slice(0, 24)}…</span>
+    <div class="flex flex-1 flex-col p-2 sm:p-4">
+      <h3 class="line-clamp-3 text-sm leading-snug [overflow-wrap:anywhere] sm:line-clamp-none sm:text-xl group-hover:text-ribbon">{title}</h3>
+      <p class="mt-2 text-sm font-semibold sm:mt-3 sm:text-base">Rp{priceIdr}</p>
+      <p class="mt-auto pt-2 text-xs text-ink-soft sm:pt-3 sm:text-sm">
+        {soldLabel} · {stock} stok{rating > 0 ? ` · ★ ${rating.toFixed(1)}` : ""}
+      </p>
     </div>
   </a>
 </article>

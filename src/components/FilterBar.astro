@@ -1,9 +1,6 @@
 ---
-import Bow from "./Bow.astro";
-
 /**
- * Filters the shop in place, mirrors the state into the URL so a filtered
- * view can be sent to someone, and writes the matching query out as code.
+ * Filters the shop in place and mirrors the state into the URL for sharing.
  * With JavaScript off every product stays visible and the chips do nothing.
  */
 interface Props {
@@ -16,69 +13,67 @@ interface Props {
 const { kinds, sizes, prices, total } = Astro.props;
 
 const groups = [
-  { key: "kind", legend: "kind", values: kinds },
-  { key: "size", legend: "size", values: sizes },
-  { key: "price", legend: "price", values: prices },
+  { key: "kind", legend: "Type", values: kinds },
+  { key: "size", legend: "Size", values: sizes },
+  { key: "price", legend: "Price", values: prices },
 ];
 ---
 
-<form
-  id="filters"
-  class="panel overflow-hidden"
-  aria-label="Filter the shop"
-  onsubmit="return false"
->
-  <header class="panel-bar">
-    <Bow class="h-3.5 w-5 shrink-0" />
-    <span>query.js</span>
-    <button
-      type="button"
-      data-clear
-      class="ml-auto text-ink-soft underline decoration-dotted underline-offset-4 hover:text-ribbon disabled:no-underline disabled:opacity-40"
-      disabled
-    >
-      reset
+<section id="filters" class="panel px-3 py-2 sm:px-6 sm:py-4" aria-label="Filter products">
+  <div class="flex min-h-11 items-center justify-between gap-2 text-sm text-ink-soft">
+    <p data-count aria-live="polite">{total} of {total} products</p>
+    <button type="button" class="nav-pill sm:hidden" data-filter-toggle aria-controls="filter-options" aria-expanded="false" disabled>
+      Filters<span data-active-count></span><span aria-hidden="true">⌄</span>
     </button>
-  </header>
-
-  <div class="flex flex-col gap-4 px-4 py-5 sm:px-6">
-    {
-      groups.map((group) => (
-        <fieldset class="flex flex-wrap items-center gap-x-2 gap-y-2">
-          <legend class="sr-only">Filter by {group.legend}</legend>
-          <span class="code w-[4.5rem] shrink-0 text-key">{group.legend}</span>
-          {group.values.map((value) => (
-            <button type="button" class="chip" aria-pressed="false" data-filter={group.key} data-value={value.value}>
-              {value.label}
-            </button>
-          ))}
-        </fieldset>
-      ))
-    }
-
-    <hr class="rule mt-1" />
-
-    <p class="code overflow-x-auto whitespace-nowrap pb-1" aria-hidden="true">
-      <span class="k">products</span><span class="p">.</span><span class="k">filter</span><span class="p">(p =&gt; </span><span data-query><span class="n">true</span></span><span class="p">)</span>
-      <span class="caret"></span>
-    </p>
-
-    <p class="code text-comment" data-count aria-live="polite">
-      // {total} of {total} products shown
-    </p>
   </div>
-</form>
+
+  <div id="filter-options" class="filter-options">
+    <div class="grid gap-x-6 gap-y-3 lg:grid-cols-[auto_1fr_auto]">
+      {groups.map((group) => (
+        <fieldset class="min-w-0">
+          <legend class="mb-1 text-sm font-semibold">{group.legend}</legend>
+          <div class="flex flex-wrap gap-2">
+            {group.values.map((value) => (
+              <button type="button" class="chip" aria-pressed="false" data-filter={group.key} data-value={value.value}>
+                {value.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </div>
+
+    <div class="mt-2 flex items-center justify-between gap-2 text-sm text-ink-soft">
+      <button type="button" data-clear class="min-h-11 px-2 underline underline-offset-4 hover:text-ribbon disabled:no-underline disabled:opacity-50" disabled>
+        Clear filters
+      </button>
+      <button type="button" data-filter-done class="nav-pill sm:hidden">Done</button>
+    </div>
+  </div>
+</section>
 
 <script>
-  const form = document.getElementById("filters");
   const chips = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-filter]"));
   const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-product]"));
   const countEl = document.querySelector<HTMLElement>("[data-count]");
-  const queryEl = document.querySelector<HTMLElement>("[data-query]");
+  const toggle = document.querySelector<HTMLButtonElement>("[data-filter-toggle]");
+  const done = document.querySelector<HTMLButtonElement>("[data-filter-done]");
+  const activeCount = document.querySelector("[data-active-count]");
   const clearBtn = document.querySelector<HTMLButtonElement>("[data-clear]");
   const emptyEl = document.querySelector<HTMLElement>("[data-empty]");
 
-  if (form && chips.length && cards.length) {
+  if (chips.length && cards.length) {
+    if (toggle) {
+      toggle.disabled = false;
+      toggle.addEventListener("click", () => {
+        toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+      });
+      done?.addEventListener("click", () => {
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+      });
+    }
+
     const groupOf = (key: string) =>
       chips.filter((c) => c.dataset.filter === key && c.getAttribute("aria-pressed") === "true");
 
@@ -88,34 +83,6 @@ const groups = [
       const value = card.dataset[attr] ?? "";
       return active.some((chip) => chip.dataset.value === value);
     };
-
-    /** Writes the live filter state as the JS expression it stands for. */
-    function renderQuery(): string {
-      const clauses: string[] = [];
-
-      for (const [key, field] of [
-        ["kind", "kind"],
-        ["size", "size"],
-        ["price", "priceBucket"],
-      ] as [string, string][]) {
-        const values = groupOf(key).map((c) => c.dataset.value ?? "");
-        if (!values.length) continue;
-
-        const parts = values.map(
-          (v) => `<span class="k">p.${field}</span> <span class="p">===</span> <span class="s">"${v}"</span>`,
-        );
-
-        clauses.push(
-          parts.length > 1
-            ? `<span class="p">(</span>${parts.join(' <span class="p">||</span> ')}<span class="p">)</span>`
-            : parts[0],
-        );
-      }
-
-      return clauses.length
-        ? clauses.join(' <span class="p">&amp;&amp;</span> ')
-        : '<span class="n">true</span>';
-    }
 
     function apply(pushUrl = true) {
       let shown = 0;
@@ -131,8 +98,8 @@ const groups = [
 
       const active = chips.filter((c) => c.getAttribute("aria-pressed") === "true");
 
-      if (queryEl) queryEl.innerHTML = renderQuery();
-      if (countEl) countEl.textContent = `// ${shown} of ${cards.length} products shown`;
+      if (countEl) countEl.textContent = `${shown} of ${cards.length} products`;
+      if (activeCount) activeCount.textContent = active.length ? `(${active.length})` : "";
       if (clearBtn) clearBtn.disabled = active.length === 0;
       if (emptyEl) emptyEl.hidden = shown !== 0;
 
@@ -175,3 +142,20 @@ const groups = [
     apply(false);
   }
 </script>
+
+<style>
+  @media (max-width: 639px) {
+    .filter-options {
+      display: none;
+      margin-top: 0.75rem;
+    }
+
+    #filters:has([aria-expanded="true"]) .filter-options {
+      display: block;
+    }
+
+    [data-active-count]:empty {
+      display: none;
+    }
+  }
+</style>

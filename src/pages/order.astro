@@ -1,0 +1,168 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Keranjang — CraveCode" description="Buat pesanan bouquet CraveCode.">
+  <section lang="id" class="page-width pt-12">
+    <h1 class="text-hero">Keranjang</h1>
+    <p id="order-message" class="mt-4 text-ink-soft" role="status">Memuat keranjang…</p>
+    <a href="/#catalogue" class="mt-3 inline-block text-ink-soft underline">Lanjut belanja</a>
+    <ul id="order-items" class="mt-6 grid auto-rows-fr gap-3"></ul>
+    <p id="order-subtotal" class="mt-4 font-semibold"></p>
+    <form id="order-form" class="panel mt-8 max-w-3xl space-y-4 p-5 sm:p-7" hidden>
+      <h2 class="text-2xl">Informasi penerima</h2>
+      <label class="block">Nama
+        <input name="name" autocomplete="name" required minlength="2" maxlength="100" class="glass-field" />
+      </label>
+      <label class="block">Nomor WhatsApp
+        <input name="phone" autocomplete="tel" type="tel" required minlength="8" maxlength="25" class="glass-field" />
+      </label>
+      <label class="block">Alamat pengiriman
+        <textarea name="address" autocomplete="street-address" required minlength="10" maxlength="500" rows="3" class="glass-field"></textarea>
+      </label>
+      <label class="block">Kurir pilihan
+        <select name="courier" required class="glass-field">
+          <option value="">Pilih kurir</option>
+          <option value="grab">GrabExpress</option>
+          <option value="sicepat">SiCepat</option>
+        </select>
+      </label>
+      <p class="text-ink-soft">Ongkir dan ketersediaan akan dikonfirmasi sebelum pembayaran.</p>
+      <p id="order-error" class="text-ink-soft" role="alert"></p>
+      <button class="code rounded-lg bg-ribbon px-4 py-2.5 text-white hover:bg-ink disabled:opacity-50">Kirim pesanan</button>
+    </form>
+  </section>
+</Layout>
+
+<script>
+  import { readCart, saveCart } from "../lib/cart";
+
+  type Product = { id: string; title: string; price: number; stock: number; image: string };
+  const form = document.querySelector<HTMLFormElement>("#order-form")!;
+  const list = document.querySelector<HTMLUListElement>("#order-items")!;
+  const message = document.querySelector<HTMLElement>("#order-message")!;
+  const error = document.querySelector<HTMLElement>("#order-error")!;
+  const subtotal = document.querySelector<HTMLElement>("#order-subtotal")!;
+  const submit = form.querySelector<HTMLButtonElement>("button")!;
+  const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
+  let cart = readCart();
+  let products = new Map<string, Product>();
+  let previousBody = "";
+  let orderId = "";
+
+  function renderCart() {
+    list.replaceChildren();
+    let total = 0;
+    let available = true;
+    for (const item of cart) {
+      const product = products.get(item.id);
+      const row = document.createElement("li");
+      row.className = "panel flex gap-3 p-3 sm:gap-4 sm:p-4";
+      if (product?.image) {
+        const thumbnail = document.createElement("img");
+        thumbnail.src = product.image;
+        thumbnail.alt = "";
+        thumbnail.width = 80;
+        thumbnail.height = 80;
+        thumbnail.loading = "lazy";
+        thumbnail.className = "size-16 shrink-0 rounded-xl object-cover sm:size-20";
+        row.append(thumbnail);
+      }
+
+      const details = document.createElement("div");
+      details.className = "flex min-w-0 flex-1 flex-col";
+      const title = document.createElement("p");
+      title.className = "text-sm leading-snug [overflow-wrap:anywhere] sm:text-base";
+      title.textContent = product?.title ?? "Produk tidak tersedia";
+      details.append(title);
+
+      if (product) {
+        const price = document.createElement("p");
+        price.className = "mt-1 text-sm font-semibold";
+        price.textContent = rupiah.format(product.price);
+        details.append(price);
+      }
+
+      const controls = document.createElement("div");
+      controls.className = "mt-auto flex flex-wrap items-center gap-2 pt-2";
+      const quantity = document.createElement("input");
+      quantity.type = "number";
+      quantity.min = "1";
+      quantity.max = String(Math.min(product?.stock ?? 0, 99));
+      quantity.value = String(item.quantity);
+      quantity.disabled = !product;
+      quantity.className = "min-h-11 w-16 rounded-lg border border-ink-soft/40 px-2";
+      quantity.setAttribute("aria-label", `Jumlah ${product?.title ?? "produk"}`);
+      quantity.addEventListener("change", () => {
+        if (!quantity.checkValidity() || !Number.isInteger(quantity.valueAsNumber)) {
+          quantity.value = String(item.quantity);
+          return;
+        }
+        item.quantity = quantity.valueAsNumber;
+        saveCart(cart);
+        renderCart();
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Hapus";
+      remove.className = "min-h-11 px-1 text-sm text-ink-soft underline";
+      remove.addEventListener("click", () => {
+        cart = cart.filter((line) => line !== item);
+        saveCart(cart);
+        renderCart();
+      });
+      controls.append(quantity, remove);
+      details.append(controls);
+      row.append(details);
+      list.append(row);
+      if (!product || item.quantity > Number(quantity.max)) available = false;
+      if (product) total += product.price * item.quantity;
+    }
+    message.textContent = !cart.length ? "Keranjang masih kosong." :
+      available ? "" : "Sesuaikan jumlah atau hapus produk yang tidak tersedia.";
+    subtotal.textContent = cart.length ? `Subtotal produk ${rupiah.format(total)}` : "";
+    form.hidden = !cart.length || !available;
+  }
+
+  fetch("/order-catalog.json").then(async (response) => {
+    if (!response.ok) throw new Error();
+    const catalog: Product[] = await response.json();
+    products = new Map(catalog.map((product) => [product.id, product]));
+    renderCart();
+  }).catch(() => { message.textContent = "Katalog belum bisa dimuat. Muat ulang halaman."; });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    error.textContent = "";
+    const payload = { ...Object.fromEntries(new FormData(form)), items: cart };
+    const body = JSON.stringify(payload);
+    if (body !== previousBody) {
+      orderId = crypto.randomUUID();
+      previousBody = body;
+    }
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, id: orderId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        error.textContent = result.error ?? "Pesanan belum dapat disimpan.";
+        return;
+      }
+      saveCart([]);
+      cart = [];
+      renderCart();
+      form.reset();
+      message.textContent = `Pesanan diterima. Nomor pesanan ${result.id}. Subtotal ${rupiah.format(result.subtotal)}. Menunggu konfirmasi ongkir.`;
+      message.tabIndex = -1;
+      message.focus();
+    } catch {
+      error.textContent = "Koneksi bermasalah. Coba kirim lagi.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>
